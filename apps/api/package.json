@@ -1,0 +1,39 @@
+{
+  "name": "@kairo/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kairo API: Fastify + Prisma/SQLite, connectors for Jira, Gmail and Google Chat, reminder scheduler and update parser.",
+  "main": "./src/app.ts",
+  "scripts": {
+    "dev": "node scripts/prisma.mjs db push --skip-generate && tsx watch src/server.ts",
+    "start": "node scripts/prisma.mjs db push --skip-generate && tsx src/server.ts",
+    "build": "tsc --noEmit -p .",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "db:generate": "node scripts/prisma.mjs generate",
+    "db:push": "node scripts/prisma.mjs db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:reset": "node scripts/prisma.mjs db push --force-reset --skip-generate && tsx prisma/seed.ts",
+    "postinstall": "node scripts/prisma.mjs generate"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@fastify/cors": "^11.4.0",
+    "@google-cloud/pubsub": "^6.5.0",
+    "@kairo/shared": "*",
+    "@prisma/client": "^6.19.3",
+    "fastify": "^5.12.0",
+    "googleapis": "^191.0.0",
+    "node-cron": "^4.6.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "prisma": "^6.19.3",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^5.0.0"
+  }
+}

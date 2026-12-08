@@ -1,0 +1,140 @@
+// Kairo API data model (SQLite for the phase 1 prototype).
+// SQLite has no enums in older Prisma versions, so enum-like columns are strings
+// validated by the zod schemas in @kairo/shared.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// A task collected from a source (Jira issue, Gmail thread).
+model Task {
+  id              String    @id // "jira:PAY-318", "gmail:<threadId>"
+  source          String // SourceId
+  externalId      String
+  ref             String
+  title           String
+  url             String?
+  state           String // TaskState
+  sourceStatus    String?
+  dueAt           DateTime?
+  localNote       String? // e.g. blocked reason set through Kairo
+  snoozedUntil    DateTime?
+  sourceUpdatedAt DateTime? // last activity in the source (Jira "updated", last mail)
+  meta            String? // connector-specific JSON (Gmail Message-ID, sender, labels...)
+  nudgedOn        String? // YYYY-MM-DD of the last due-day nudge
+  headsUpOn       String? // YYYY-MM-DD of the 2-days-before heads-up
+  completedAt     DateTime?
+  updatedAt       DateTime
+  createdAt       DateTime  @default(now())
+
+  @@index([source])
+  @@index([state])
+}
+
+/// One plain-words update (from the app, Quick update box or Google Chat).
+model Update {
+  id            String          @id
+  text          String
+  channel       String // "app" | "google_chat"
+  summary       String
+  unmatched     String // JSON string[]
+  clarification String?
+  createdAt     DateTime        @default(now())
+  undoneAt      DateTime?
+  actions       AppliedAction[]
+}
+
+/// An action the executor applied (or tried to), with what is needed to undo it.
+model AppliedAction {
+  id          String    @id
+  updateId    String
+  position    Int
+  taskId      String
+  type        String // ActionType
+  status      String?
+  comment     String?
+  dueDate     String?
+  emailBody   String?
+  snoozeUntil String?
+  source      String // SourceId | "kairo"
+  taskRef     String
+  result      String // "applied" | "failed" | "skipped"
+  message     String
+  undoable    Boolean
+  previous    String? // JSON snapshot of the task + remote values before the change
+  undoData    String? // JSON ids created by the change (comment id, draft id...)
+  undoneAt    DateTime?
+  createdAt   DateTime  @default(now())
+  update      Update    @relation(fields: [updateId], references: [id], onDelete: Cascade)
+
+  @@index([updateId])
+}
+
+model Activity {
+  id       String   @id
+  at       DateTime @default(now())
+  source   String // SourceId | "kairo"
+  text     String
+  updateId String?
+
+  @@index([at])
+}
+
+model ChatMessage {
+  id           String   @id
+  role         String // "kairo" | "user"
+  kind         String // "morning_brief" | "nudge" | "update_reply" | "message"
+  text         String
+  channel      String // "app" | "google_chat"
+  updateId     String?
+  externalName String? // Google Chat message resource name, when mirrored
+  taskIds      String? // JSON string[]: tasks this message is about (reply context, e.g. "Snooze to 11:00")
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Single-row table (id = 1).
+model Settings {
+  id                            Int     @id @default(1)
+  displayName                   String
+  timezone                      String
+  reminderChannel               String
+  morningBriefTime              String
+  quietHours                    String
+  maxRemindersPerDay            Int
+  askBeforePostingInSharedSpaces Boolean
+}
+
+/// OAuth tokens (Gmail). Prototype only: encrypt before any shared deployment.
+model OAuthToken {
+  provider     String    @id // "google"
+  accessToken  String?
+  refreshToken String?
+  expiryDate   DateTime?
+  scope        String?
+  email        String?
+  updatedAt    DateTime  @updatedAt
+}
+
+/// Every reminder Kairo sent, used for max-per-day and once-a-day rules.
+model ReminderLog {
+  id      String   @id
+  kind    String // "morning_brief" | "nudge"
+  day     String // YYYY-MM-DD in the user's timezone
+  sentAt  DateTime @default(now())
+  taskIds String // JSON string[]
+
+  @@index([day])
+}
+
+/// Small key/value store: lastSyncedAt, disabled integrations, Google Chat DM space.
+model Meta {
+  key   String @id
+  value String
+}

@@ -1,0 +1,28 @@
+{
+  "name": "kairo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Kairo - a personal adviser that collects your tasks from Jira, Gmail and Google Chat, reminds you at the right moment, and writes your updates back everywhere.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "tests/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev --workspace @kairo/api\" \"npm run dev --workspace @kairo/web\"",
+    "dev:api": "npm run dev --workspace @kairo/api",
+    "dev:web": "npm run dev --workspace @kairo/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run e2e --workspace @kairo/e2e"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0",
+    "typescript": "^5.6.0"
+  }
+}
